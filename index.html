@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Prediccion de Descarga | Gasolinera</title>
+    <meta name="description" content="Dashboard para predecir hora estimada de descarga de pipa segun inventario, consumo por turno y eventos extraordinarios." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Mobile Nav Overlay -->
+    <div class="mobile-nav-overlay" id="mobileNavOverlay"></div>
+    <nav class="mobile-nav" id="mobileNav">
+      <div class="mobile-nav__header">
+        <span class="mobile-nav__title"><i class="fa-solid fa-gas-pump"></i> Menu</span>
+        <button class="mobile-nav__close" id="mobileNavClose" type="button"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="mobile-nav__body">
+        <a class="mobile-nav__link" href="promedios.html"><i class="fa-solid fa-chart-bar"></i> Calcular Promedios</a>
+        <button class="mobile-nav__link" id="btnExportPdfMobile" type="button"><i class="fa-solid fa-file-pdf"></i> Exportar PDF</button>
+        <button class="mobile-nav__link" id="btnExportJsonMobile" type="button"><i class="fa-solid fa-file-code"></i> Exportar JSON</button>
+      </div>
+    </nav>
+
+    <header class="topbar">
+      <div class="topbar__left">
+        <button class="topbar__hamburger" id="hamburgerBtn" type="button" aria-label="Menu">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="topbar__brand">
+          <div class="logo" aria-hidden="true">
+            <i class="fa-solid fa-gas-pump"></i>
+          </div>
+          <div>
+            <div class="brand__title">Centro de Prediccion</div>
+            <div class="brand__subtitle">Regular &bull; Super &bull; Diesel</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar__right">
+        <a class="btn btn--outline btn--sm" href="promedios.html" title="Calcular promedios desde el reporte XLS">
+          <i class="fa-solid fa-chart-bar"></i> <span class="hide-mobile">Promedios</span>
+        </a>
+        <div class="pill" id="pill-date" title="Fecha actual">
+          <i class="fa-regular fa-calendar pill__icon"></i>
+          <span class="pill__value" id="today">-</span>
+        </div>
+        <div class="pill" id="pill-shift" title="Turno actual">
+          <i class="fa-solid fa-clock-rotate-left pill__icon"></i>
+          <span class="pill__value" id="shiftName">-</span>
+        </div>
+        <div class="pill pill--clock" id="pill-clock" title="Reloj en tiempo real">
+          <i class="fa-regular fa-clock pill__icon"></i>
+          <span class="pill__value mono" id="clock">-</span>
+        </div>
+        <button class="btn btn--outline btn--sm hide-mobile" id="btnExportPdf" type="button" title="Guardar como PDF">
+          <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Projection Hero Cards -->
+      <section class="projection-hero" id="projection-hero">
+        <div class="projection-card projection-card--regular" id="proj-hero-regular">
+          <div class="projection-card__header">
+            <div class="projection-card__fuel">
+              <i class="fa-solid fa-droplet"></i> Regular
+            </div>
+            <div class="status" id="status-regular">
+              <span class="status__dot" aria-hidden="true"></span>
+              <span class="status__text" id="statusText-regular">-</span>
+            </div>
+          </div>
+          <div class="projection-card__body">
+            <div class="projection-card__time">
+              <div class="projection-card__label"><i class="fa-regular fa-clock"></i> Hora proyectada</div>
+              <div class="projection-card__value mono" id="clock-regular">-</div>
+            </div>
+            <div class="projection-card__details">
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">ETA</span>
+                <span class="projection-card__detail-value mono" id="eta-regular">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Faltan</span>
+                <span class="projection-card__detail-value mono" id="missing-regular">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Velocidad</span>
+                <span class="projection-card__detail-value mono" id="rate-regular">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Espacio</span>
+                <span class="projection-card__detail-value mono" id="space-regular">-</span>
+              </div>
+            </div>
+          </div>
+          <div class="projection-card__tank">
+            <div class="tank__bar" role="img" aria-label="Nivel de tanque">
+              <div class="tank__fill" id="fill-regular"></div>
+              <div class="tank__glow"></div>
+              <div class="tank__ticks" aria-hidden="true"></div>
+            </div>
+            <div class="tank__meta-mini">
+              <div class="kv-mini"><i class="fa-solid fa-database"></i><span class="mono" id="cap-regular">-</span></div>
+              <div class="kv-mini"><i class="fa-solid fa-gauge"></i><span class="mono" id="cur-regular">-</span></div>
+              <div class="kv-mini"><i class="fa-solid fa-truck"></i><span class="mono" id="trk-regular">-</span></div>
+            </div>
+          </div>
+          <div class="chartWrap">
+            <canvas class="chart" id="chart-regular" width="560" height="140" aria-label="Grafico de proyeccion" role="img"></canvas>
+          </div>
+        </div>
+
+        <div class="projection-card projection-card--super" id="proj-hero-super">
+          <div class="projection-card__header">
+            <div class="projection-card__fuel">
+              <i class="fa-solid fa-droplet"></i> Super
+            </div>
+            <div class="status" id="status-super">
+              <span class="status__dot" aria-hidden="true"></span>
+              <span class="status__text" id="statusText-super">-</span>
+            </div>
+          </div>
+          <div class="projection-card__body">
+            <div class="projection-card__time">
+              <div class="projection-card__label"><i class="fa-regular fa-clock"></i> Hora proyectada</div>
+              <div class="projection-card__value mono" id="clock-super">-</div>
+            </div>
+            <div class="projection-card__details">
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">ETA</span>
+                <span class="projection-card__detail-value mono" id="eta-super">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Faltan</span>
+                <span class="projection-card__detail-value mono" id="missing-super">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Velocidad</span>
+                <span class="projection-card__detail-value mono" id="rate-super">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Espacio</span>
+                <span class="projection-card__detail-value mono" id="space-super">-</span>
+              </div>
+            </div>
+          </div>
+          <div class="projection-card__tank">
+            <div class="tank__bar" role="img" aria-label="Nivel de tanque">
+              <div class="tank__fill" id="fill-super"></div>
+              <div class="tank__glow"></div>
+              <div class="tank__ticks" aria-hidden="true"></div>
+            </div>
+            <div class="tank__meta-mini">
+              <div class="kv-mini"><i class="fa-solid fa-database"></i><span class="mono" id="cap-super">-</span></div>
+              <div class="kv-mini"><i class="fa-solid fa-gauge"></i><span class="mono" id="cur-super">-</span></div>
+              <div class="kv-mini"><i class="fa-solid fa-truck"></i><span class="mono" id="trk-super">-</span></div>
+            </div>
+          </div>
+          <div class="chartWrap">
+            <canvas class="chart" id="chart-super" width="560" height="140" aria-label="Grafico de proyeccion" role="img"></canvas>
+          </div>
+        </div>
+
+        <div class="projection-card projection-card--diesel" id="proj-hero-diesel">
+          <div class="projection-card__header">
+            <div class="projection-card__fuel">
+              <i class="fa-solid fa-droplet"></i> Diesel
+            </div>
+            <div class="status" id="status-diesel">
+              <span class="status__dot" aria-hidden="true"></span>
+              <span class="status__text" id="statusText-diesel">-</span>
+            </div>
+          </div>
+          <div class="projection-card__body">
+            <div class="projection-card__time">
+              <div class="projection-card__label"><i class="fa-regular fa-clock"></i> Hora proyectada</div>
+              <div class="projection-card__value mono" id="clock-diesel">-</div>
+            </div>
+            <div class="projection-card__details">
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">ETA</span>
+                <span class="projection-card__detail-value mono" id="eta-diesel">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Faltan</span>
+                <span class="projection-card__detail-value mono" id="missing-diesel">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Velocidad</span>
+                <span class="projection-card__detail-value mono" id="rate-diesel">-</span>
+              </div>
+              <div class="projection-card__detail">
+                <span class="projection-card__detail-label">Espacio</span>
+                <span class="projection-card__detail-value mono" id="space-diesel">-</span>
+              </div>
+            </div>
+          </div>
+          <div class="projection-card__tank">
+            <div class="tank__bar" role="img" aria-label="Nivel de tanque">
+              <div class="tank__fill" id="fill-diesel"></div>
+              <div class="tank__glow"></div>
+              <div class="tank__ticks" aria-hidden="true"></div>
+            </div>
+            <div class="tank__meta-mini">
+              <div class="kv-mini"><i class="fa-solid fa-database"></i><span class="mono" id="cap-diesel">-</span></div>
+              <div class="kv-mini"><i class="fa-solid fa-gauge"></i><span class="mono" id="cur-diesel">-</span></div>
+              <div class="kv-mini"><i class="fa-solid fa-truck"></i><span class="mono" id="trk-diesel">-</span></div>
+            </div>
+          </div>
+          <div class="chartWrap">
+            <canvas class="chart" id="chart-diesel" width="560" height="140" aria-label="Grafico de proyeccion" role="img"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alerts Section -->
+      <section class="alerts-section" id="alerts-section">
+        <div class="section-header">
+          <h2 class="section-title"><i class="fa-solid fa-bell"></i> Alertas de Proyeccion</h2>
+        </div>
+        <div class="alerts" id="alerts"></div>
+      </section>
+
+      <section class="grid-main">
+        <!-- Forecast Card -->
+        <article class="card" id="card-forecast">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-chart-line"></i> Pronostico de Venta Hoy</h2>
+              <p class="card__hint">Basado en el ultimo calculo de promedios. Si no has calculado, se usan valores base.</p>
+            </div>
+            <div class="pill pill--sm" title="Fuente de promedios">
+              <i class="fa-solid fa-database pill__icon"></i>
+              <span class="pill__value mono" id="forecastSource">-</span>
+            </div>
+          </div>
+
+          <div class="forecastGrid">
+            <div class="forecastBox forecastBox--regular" id="forecast-regular">
+              <div class="forecastBox__title"><i class="fa-solid fa-droplet"></i> Regular</div>
+              <div class="forecastBox__row"><span>Hoy (gls)</span><span class="mono" id="f-today-regular">-</span></div>
+              <div class="forecastBox__row"><span>Turno 1</span><span class="mono" id="f-t1-regular">-</span></div>
+              <div class="forecastBox__row"><span>Turno 2</span><span class="mono" id="f-t2-regular">-</span></div>
+              <div class="forecastBox__row"><span>Turno 3</span><span class="mono" id="f-t3-regular">-</span></div>
+            </div>
+            <div class="forecastBox forecastBox--super" id="forecast-super">
+              <div class="forecastBox__title"><i class="fa-solid fa-droplet"></i> Super</div>
+              <div class="forecastBox__row"><span>Hoy (gls)</span><span class="mono" id="f-today-super">-</span></div>
+              <div class="forecastBox__row"><span>Turno 1</span><span class="mono" id="f-t1-super">-</span></div>
+              <div class="forecastBox__row"><span>Turno 2</span><span class="mono" id="f-t2-super">-</span></div>
+              <div class="forecastBox__row"><span>Turno 3</span><span class="mono" id="f-t3-super">-</span></div>
+            </div>
+            <div class="forecastBox forecastBox--diesel" id="forecast-diesel">
+              <div class="forecastBox__title"><i class="fa-solid fa-droplet"></i> Diesel</div>
+              <div class="forecastBox__row"><span>Hoy (gls)</span><span class="mono" id="f-today-diesel">-</span></div>
+              <div class="forecastBox__row"><span>Turno 1</span><span class="mono" id="f-t1-diesel">-</span></div>
+              <div class="forecastBox__row"><span>Turno 2</span><span class="mono" id="f-t2-diesel">-</span></div>
+              <div class="forecastBox__row"><span>Turno 3</span><span class="mono" id="f-t3-diesel">-</span></div>
+              <div class="note" style="margin-top:10px"><i class="fa-solid fa-circle-info"></i> Diesel usa promedio normal (excluye Pavimentos) si esta disponible.</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Operations Input Card -->
+        <article class="card" id="card-operations">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-sliders"></i> Entradas de Operacion</h2>
+              <p class="card__hint">Captura inventario actual y volumen de pipa. Proyeccion en tiempo real.</p>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn--sm btn--outline" id="btnReset" type="button">
+                <i class="fa-solid fa-rotate-left"></i> <span class="hide-mobile">Restablecer</span>
+              </button>
+              <button class="btn btn--sm btn--ghost" id="btnClearHistory" type="button">
+                <i class="fa-solid fa-trash-can"></i> <span class="hide-mobile">Borrar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="formGrid">
+            <div class="formGroup formGroup--regular">
+              <div class="formGroup__title"><i class="fa-solid fa-droplet"></i> Regular</div>
+              <div class="row">
+                <label class="field">
+                  <span class="field__label"><i class="fa-solid fa-gauge"></i> Inventario (gls)</span>
+                  <input class="input mono" id="inv-regular" type="number" min="0" max="10000" step="1" inputmode="numeric" />
+                </label>
+                <label class="field">
+                  <span class="field__label"><i class="fa-solid fa-truck"></i> Pipa (gls)</span>
+                  <input class="input mono" id="truck-regular" type="number" min="0" max="10000" step="1" inputmode="numeric" />
+                </label>
+              </div>
+              <div class="quickActions">
+                <button class="chip" data-sim="regular" data-hours="1" type="button"><i class="fa-solid fa-forward"></i> -1h</button>
+                <button class="chip" data-sim="regular" data-hours="8" type="button"><i class="fa-solid fa-forward-fast"></i> -8h</button>
+              </div>
+            </div>
+
+            <div class="formGroup formGroup--super">
+              <div class="formGroup__title"><i class="fa-solid fa-droplet"></i> Super</div>
+              <div class="row">
+                <label class="field">
+                  <span class="field__label"><i class="fa-solid fa-gauge"></i> Inventario (gls)</span>
+                  <input class="input mono" id="inv-super" type="number" min="0" max="10000" step="1" inputmode="numeric" />
+                </label>
+                <label class="field">
+                  <span class="field__label"><i class="fa-solid fa-truck"></i> Pipa (gls)</span>
+                  <input class="input mono" id="truck-super" type="number" min="0" max="10000" step="1" inputmode="numeric" />
+                </label>
+              </div>
+              <div class="quickActions">
+                <button class="chip" data-sim="super" data-hours="1" type="button"><i class="fa-solid fa-forward"></i> -1h</button>
+                <button class="chip" data-sim="super" data-hours="8" type="button"><i class="fa-solid fa-forward-fast"></i> -8h</button>
+              </div>
+            </div>
+
+            <div class="formGroup formGroup--diesel">
+              <div class="formGroup__title"><i class="fa-solid fa-droplet"></i> Diesel</div>
+              <div class="row">
+                <label class="field">
+                  <span class="field__label"><i class="fa-solid fa-gauge"></i> Inventario (gls)</span>
+                  <input class="input mono" id="inv-diesel" type="number" min="0" max="10000" step="1" inputmode="numeric" />
+                </label>
+                <label class="field">
+                  <span class="field__label"><i class="fa-solid fa-truck"></i> Pipa (gls)</span>
+                  <input class="input mono" id="truck-diesel" type="number" min="0" max="10000" step="1" inputmode="numeric" />
+                </label>
+              </div>
+              <div class="quickActions">
+                <button class="chip" data-sim="diesel" data-hours="1" type="button"><i class="fa-solid fa-forward"></i> -1h</button>
+                <button class="chip" data-sim="diesel" data-hours="8" type="button"><i class="fa-solid fa-forward-fast"></i> -8h</button>
+              </div>
+            </div>
+          </div>
+
+          <details class="details" id="detailsSettings">
+            <summary class="details__summary"><i class="fa-solid fa-gear"></i> Ajustes de consumo por turno</summary>
+            <div class="details__body">
+              <p class="note"><i class="fa-solid fa-circle-info"></i> Los promedios diarios base se mantienen. Solo se reparte el consumo del dia por turno.</p>
+              <div class="weights">
+                <label class="field">
+                  <span class="field__label">Turno 1 (05:00-13:00) %</span>
+                  <input class="input mono" id="w-t1" type="number" min="1" max="98" step="1" inputmode="numeric" />
+                </label>
+                <label class="field">
+                  <span class="field__label">Turno 2 (13:00-21:00) %</span>
+                  <input class="input mono" id="w-t2" type="number" min="1" max="98" step="1" inputmode="numeric" />
+                </label>
+                <label class="field">
+                  <span class="field__label">Turno 3 (21:00-05:00) %</span>
+                  <input class="input mono" id="w-t3" type="number" min="1" max="98" step="1" inputmode="numeric" />
+                </label>
+              </div>
+              <div class="row row--end">
+                <div class="pill pill--sm" id="pill-weightSum" title="Debe sumar 100%">
+                  <span class="pill__label">Suma</span>
+                  <span class="pill__value mono" id="weightsSum">-</span>
+                </div>
+                <button class="btn btn--sm" id="btnSaveWeights" type="button"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+              </div>
+            </div>
+          </details>
+        </article>
+
+        <!-- Pavimentos Card -->
+        <article class="card" id="card-pavimentos">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-helmet-safety"></i> Pavimentos</h2>
+              <p class="card__hint">Evento extraordinario de Diesel: disminuye inventario sin modificar promedio base.</p>
+            </div>
+            <div class="badge"><i class="fa-solid fa-building"></i> Construcciones y Pavimentos Especiales</div>
+          </div>
+
+          <div class="pave-form">
+            <label class="field" style="min-width: 200px; flex:1">
+              <span class="field__label"><i class="fa-solid fa-gas-pump"></i> Galones despachados (Diesel)</span>
+              <input class="input mono" id="paveGallons" type="number" min="0" step="1" inputmode="numeric" placeholder="500 / 800 / 1000" />
+            </label>
+            <button class="btn btn--warn btn--sm" id="btnRegisterPave" type="button"><i class="fa-solid fa-plus-circle"></i> Registrar</button>
+            <div class="pill pill--sm" title="Diesel actual tras eventos">
+              <i class="fa-solid fa-gas-pump pill__icon"></i>
+              <span class="pill__value mono" id="dieselAfterEvents">-</span>
+            </div>
+          </div>
+
+          <div class="split">
+            <div class="panel">
+              <div class="panel__title"><i class="fa-solid fa-list-check"></i> Historial de eventos</div>
+              <div class="tableWrap">
+                <table class="table" aria-label="Historial de Pavimentos">
+                  <thead>
+                    <tr>
+                      <th><i class="fa-regular fa-calendar"></i> Fecha/Hora</th>
+                      <th class="mono"><i class="fa-solid fa-droplet"></i> Galones</th>
+                      <th><i class="fa-solid fa-note-sticky"></i> Nota</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="paveTableBody">
+                    <tr><td colspan="4" class="muted">Sin eventos</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- History Card -->
+        <article class="card" id="card-history">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-clock-rotate-left"></i> Historial Local</h2>
+              <p class="card__hint">Se guarda en este navegador (localStorage). No hay backend.</p>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn--sm btn--ghost" id="btnExportJson" type="button"><i class="fa-solid fa-file-code"></i> <span class="hide-mobile">JSON</span></button>
+            </div>
+          </div>
+          <div class="history" id="history"></div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__left"><i class="fa-solid fa-shield-halved"></i> 100% local &bull; Sin backend &bull; Por combustible y turno</div>
+      <div class="footer__right">v2.0</div>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

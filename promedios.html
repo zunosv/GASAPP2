@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Promedios de Ventas | Gasolinera</title>
+    <meta name="description" content="Calcula promedios de ventas desde RESUMEN_TRANSACCIONES_DETALLE_PISTA.xls (export HTML)." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="promedios.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar__left">
+        <div class="topbar__brand">
+          <div class="logo" aria-hidden="true">
+            <i class="fa-solid fa-chart-bar"></i>
+          </div>
+          <div>
+            <div class="brand__title">Analizador de Promedios</div>
+            <div class="brand__subtitle">Desde archivo .xls exportado como tabla HTML</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar__right">
+        <a class="btn btn--outline btn--sm" href="index.html">
+          <i class="fa-solid fa-arrow-left"></i> <span class="hide-mobile">Prediccion</span>
+        </a>
+        <div class="pill pill--clock" title="Reloj en tiempo real">
+          <i class="fa-regular fa-clock pill__icon"></i>
+          <span class="pill__value mono" id="clock">-</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="grid-main">
+        <!-- File Upload Card -->
+        <article class="card" id="card-upload" style="grid-column: 1 / -1">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-file-arrow-up"></i> Carga de Archivo</h2>
+              <p class="card__hint">Este "XLS" es un reporte exportado como tabla HTML (no es Excel binario). Se puede leer directo con JavaScript.</p>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn--sm" id="btnLoadRepo" type="button">
+                <i class="fa-solid fa-cloud-arrow-down"></i> <span class="hide-mobile">Cargar del repo</span>
+              </button>
+              <label class="btn btn--sm btn--outline" for="fileInput" style="cursor:pointer">
+                <i class="fa-solid fa-folder-open"></i> <span class="hide-mobile">Archivo local</span>
+              </label>
+              <input id="fileInput" type="file" accept=".xls,.html,.htm" style="display:none" />
+              <button class="btn btn--sm btn--ghost" id="btnClear" type="button">
+                <i class="fa-solid fa-xmark"></i> <span class="hide-mobile">Limpiar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="loadRow">
+            <div class="pill pill--sm">
+              <i class="fa-solid fa-file pill__icon"></i>
+              <span class="pill__value mono" id="fileName">-</span>
+            </div>
+            <div class="pill pill--sm">
+              <i class="fa-solid fa-list-ol pill__icon"></i>
+              <span class="pill__value mono" id="rowCount">-</span>
+            </div>
+            <div class="pill pill--sm">
+              <i class="fa-regular fa-calendar pill__icon"></i>
+              <span class="pill__value mono" id="dateRange">-</span>
+            </div>
+            <div class="pill pill--sm">
+              <i class="fa-solid fa-calendar-days pill__icon"></i>
+              <span class="pill__value mono" id="daysCount">-</span>
+            </div>
+          </div>
+
+          <div class="panel" style="margin: 0 16px 16px 16px">
+            <div class="note" id="loadStatus"><i class="fa-solid fa-circle-info"></i> Listo.</div>
+            <div class="note mono" id="loadUrl" style="margin-top:8px">-</div>
+          </div>
+
+          <div class="note" id="fileNote" style="padding:0 16px 16px 16px; margin-top:-6px">
+            <i class="fa-solid fa-circle-info"></i> Archivo esperado: <span class="kbd mono">RESUMEN_TRANSACCIONES_DETALLE_PISTA.xls</span>
+          </div>
+        </article>
+
+        <!-- Filters Card -->
+        <article class="card" style="grid-column: 1 / -1">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-filter"></i> Filtros</h2>
+              <p class="card__hint">Ajusta el calculo sin modificar el archivo. El ultimo calculo se usa como fuente para el pronostico principal.</p>
+            </div>
+            <div class="card__actions">
+              <button class="btn btn--sm" id="btnApply" type="button">
+                <i class="fa-solid fa-play"></i> Aplicar
+              </button>
+              <button class="btn btn--sm btn--outline" id="btnExportCsv" type="button">
+                <i class="fa-solid fa-file-csv"></i> <span class="hide-mobile">CSV</span>
+              </button>
+              <button class="btn btn--sm btn--ghost" id="btnExportJson" type="button">
+                <i class="fa-solid fa-file-code"></i> <span class="hide-mobile">JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="filters">
+            <label class="field">
+              <span class="field__label"><i class="fa-regular fa-calendar"></i> Desde</span>
+              <input class="input mono" id="fromDate" type="date" />
+            </label>
+            <label class="field">
+              <span class="field__label"><i class="fa-regular fa-calendar"></i> Hasta</span>
+              <input class="input mono" id="toDate" type="date" />
+            </label>
+
+            <div class="field" style="min-width: 220px">
+              <span class="field__label"><i class="fa-solid fa-clock-rotate-left"></i> Turnos</span>
+              <div class="checks" id="shiftChecks">
+                <label class="check"><input type="checkbox" value="1" checked /> <span>Turno 1</span></label>
+                <label class="check"><input type="checkbox" value="2" checked /> <span>Turno 2</span></label>
+                <label class="check"><input type="checkbox" value="3" checked /> <span>Turno 3</span></label>
+              </div>
+            </div>
+
+            <div class="field" style="min-width: 280px">
+              <span class="field__label"><i class="fa-solid fa-helmet-safety"></i> Diesel: excluir Pavimentos</span>
+              <div class="checks">
+                <label class="check"><input id="excludePavimentos" type="checkbox" checked /> <span>Excluir cliente Pavimentos</span></label>
+              </div>
+              <div class="note" style="margin-top:6px">
+                <i class="fa-solid fa-circle-info"></i> Se excluye solo del promedio Diesel "normal". Se muestran ambos valores.
+              </div>
+            </div>
+
+            <div class="field" style="min-width: 300px">
+              <span class="field__label"><i class="fa-solid fa-calculator"></i> Promedio por dia</span>
+              <div class="checks">
+                <label class="check"><input id="avgOnlyDaysWithSales" type="radio" name="avgMode" value="salesDays" checked /> <span>Dias con venta</span></label>
+                <label class="check"><input id="avgCalendarDays" type="radio" name="avgMode" value="calendarDays" /> <span>Dias calendario</span></label>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Summary Card -->
+        <article class="card" id="cardSummary">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-chart-pie"></i> Resumen</h2>
+              <p class="card__hint">Totales y promedios (gls/dia). Por combustible.</p>
+            </div>
+          </div>
+          <div class="summaryGrid" id="summaryGrid"></div>
+        </article>
+
+        <!-- By Shift Card -->
+        <article class="card" id="cardByShift">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-clock-rotate-left"></i> Por Turno</h2>
+              <p class="card__hint">Promedios por turno (gls/dia) segun columna Turno del reporte.</p>
+            </div>
+          </div>
+          <div class="panel" style="margin: 0 16px 16px 16px">
+            <div class="tableWrap">
+              <table class="table" aria-label="Resumen por turno">
+                <thead>
+                  <tr>
+                    <th><i class="fa-solid fa-gas-pump"></i> Combustible</th>
+                    <th class="mono">T1 gls/dia</th>
+                    <th class="mono">T2 gls/dia</th>
+                    <th class="mono">T3 gls/dia</th>
+                    <th class="mono">Total gls/dia</th>
+                  </tr>
+                </thead>
+                <tbody id="byShiftBody">
+                  <tr><td colspan="5" class="muted">Cargar archivo para ver resultados</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <!-- Diagnostics Card -->
+        <article class="card" style="grid-column: 1 / -1">
+          <div class="card__header">
+            <div>
+              <h2 class="card__title"><i class="fa-solid fa-stethoscope"></i> Diagnostico</h2>
+              <p class="card__hint">Vista rapida de columnas detectadas y primeros registros.</p>
+            </div>
+          </div>
+          <div class="panel" style="margin: 0 16px 16px 16px">
+            <div class="diag">
+              <div class="diag__left">
+                <div class="metric-box">
+                  <div class="metric-box__k"><i class="fa-solid fa-table-columns"></i> Columnas</div>
+                  <div class="metric-box__v mono" id="columnsDetected">-</div>
+                </div>
+                <div class="metric-box" style="margin-top:10px">
+                  <div class="metric-box__k"><i class="fa-solid fa-helmet-safety"></i> Pavimentos (matches)</div>
+                  <div class="metric-box__v mono" id="pavimentosMatches">-</div>
+                </div>
+              </div>
+              <div class="diag__right">
+                <pre class="pre" id="preview">Cargar archivo para ver preview...</pre>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__left"><i class="fa-solid fa-shield-halved"></i> 100% local &bull; Sin backend</div>
+      <div class="footer__right">promedios v2.0</div>
+    </footer>
+
+    <script type="module" src="promedios.js"></script>
+  </body>
+</html>
